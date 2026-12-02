@@ -1,0 +1,178 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--animation-duration-fast) ease,
+    transform var(--animation-duration-fast) ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.selfCard {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background-color: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  font-family: var(--font-family-base);
+  font-weight: 600;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.youTag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.relationship {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+
+.adminTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.statusBadge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.livePulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background-color: var(--success);
+  animation: mcpulse 2s infinite;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.locationRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  text-decoration: none;
+  color: var(--foreground);
+}
+
+.locationRow:hover .coords {
+  text-decoration: underline;
+}
+
+.locationIcon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.coords {
+  font-family: var(--font-family-monospace);
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.extIcon {
+  color: var(--muted-foreground);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.metaWarning {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pausedBody {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.86rem;
+  color: var(--muted-foreground);
+  padding: var(--spacing-1) 0;
+}
+
+@keyframes mcpulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}

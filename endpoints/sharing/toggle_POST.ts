@@ -19,15 +19,24 @@ export async function handle(request: Request) {
       );
     }
 
+    // Turning sharing off always clears any running time-box too.
+    const sharingUntil =
+      input.enabled && input.durationMinutes
+        ? new Date(Date.now() + input.durationMinutes * 60 * 1000)
+        : null;
+
     await db
       .updateTable("circleMembers")
-      .set({ sharingEnabled: input.enabled })
+      .set({ sharingEnabled: input.enabled, sharingUntil })
       .where("circleId", "=", result.circle.id)
       .where("userId", "=", user.id)
       .execute();
 
     return new Response(
-      superjson.stringify({ enabled: input.enabled } satisfies OutputType),
+      superjson.stringify({
+        enabled: input.enabled,
+        sharingUntil,
+      } satisfies OutputType),
       { headers: { "Content-Type": "application/json" } },
     );
   } catch (error) {

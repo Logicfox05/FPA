@@ -21,6 +21,45 @@
   background-color: color-mix(in srgb, var(--primary) 5%, var(--card));
 }
 
+.sosCard {
+  border-color: var(--error);
+  background-color: color-mix(in srgb, var(--error) 8%, var(--card));
+  box-shadow: 0 0 0 1px var(--error), var(--shadow-md);
+}
+
+.sosNote {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--error);
+}
+
+.lowNote {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.82rem;
+  color: var(--warning);
+}
+
+.checkinButton {
+  width: 100%;
+}
+
+.checkinPending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2);
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
 .header {
   display: flex;
   align-items: center;

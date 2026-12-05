@@ -1,10 +1,16 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { getUserPrimaryCircle } from "../../helpers/getUserPrimaryCircle";
+import { isSharingActive } from "../../helpers/isSharingActive";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { sendLocationToSheet } from "../../helpers/sendLocationToSheet";
 import { schema, OutputType } from "./report_POST.schema";
 import superjson from "superjson";
+
+// A deliberate, one-off act by the person themselves (an SOS, or answering a
+// check-in request) is its own consent, so it works even when continuous
+// sharing is switched off. Background reporting does not.
+const DELIBERATE_KINDS = new Set(["sos", "checkin"]);
 
 export async function handle(request: Request) {
   try {
@@ -20,16 +26,21 @@ export async function handle(request: Request) {
       );
     }
 
-    // Hard privacy gate: a location is only ever stored while the member has
-    // sharing switched on. No sharing, no data — enforced on the server, not
-    // just hidden in the UI.
-    if (!result.membership.sharingEnabled) {
-      return new Response(
-        superjson.stringify({
-          error: "Location sharing is off. Turn it on before reporting.",
-        }),
-        { status: 403, headers: { "Content-Type": "application/json" } },
-      );
+    if (!DELIBERATE_KINDS.has(input.kind)) {
+      // Hard privacy gate: continuous location is only ever stored while the
+      // member has sharing on and any time-boxed session is still running.
+      const active = isSharingActive({
+        sharingEnabled: result.membership.sharingEnabled,
+        sharingUntil: result.membership.sharingUntil,
+      });
+      if (!active) {
+        return new Response(
+          superjson.stringify({
+            error: "Location sharing is off. Turn it on before reporting.",
+          }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
+        );
+      }
     }
 
     const inserted = await db
@@ -42,12 +53,22 @@ export async function handle(request: Request) {
         accuracyMeters: input.accuracyMeters ?? null,
         batteryPercent: input.batteryPercent ?? null,
         photoUrl: input.photoUrl ?? null,
+        kind: input.kind,
       })
       .returning("recordedAt")
       .executeTakeFirstOrThrow();
 
-    // Mirror this location into the user's Google Sheet (P/M/B/J tab by email).
-    // Never throws; a sheet issue must not fail the location save.
+    // Answering a check-in clears any pending requests for this member.
+    if (input.kind === "checkin") {
+      await db
+        .updateTable("checkinRequests")
+        .set({ status: "answered", respondedAt: new Date() })
+        .where("circleId", "=", result.circle.id)
+        .where("targetUserId", "=", user.id)
+        .where("status", "=", "pending")
+        .execute();
+    }
+
     await sendLocationToSheet({
       email: user.email,
       displayName: user.displayName,
@@ -57,6 +78,7 @@ export async function handle(request: Request) {
       accuracyMeters: input.accuracyMeters ?? null,
       batteryPercent: input.batteryPercent ?? null,
       recordedAt: inserted.recordedAt,
+      kind: input.kind,
     });
 
     return new Response(

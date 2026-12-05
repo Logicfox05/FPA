@@ -1,36 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useReportLocation } from "./useReportLocation";
+import { getDevicePosition } from "./getDevicePosition";
 
 export type SharingStatus = "off" | "starting" | "active" | "error";
 
-async function getBatteryPercent(): Promise<number | null> {
-  try {
-    const nav = navigator as Navigator & {
-      getBattery?: () => Promise<{ level: number }>;
-    };
-    if (typeof nav.getBattery === "function") {
-      const battery = await nav.getBattery();
-      return Math.round(battery.level * 100);
-    }
-  } catch {
-    // Battery API is unavailable (iOS Safari, etc.) — report location without it.
-  }
-  return null;
-}
-
-function getCurrentPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!("geolocation" in navigator)) {
-      reject(new Error("This device can't provide a location."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      timeout: 20000,
-      maximumAge: 10000,
-    });
-  });
-}
+// At or below this battery level, a report is tagged `low_battery` so the family
+// can tell "this is roughly where they were as the phone was dying".
+const CRITICAL_BATTERY = 5;
 
 /**
  * While `enabled` is true, reads the device's location and reports it to the
@@ -51,13 +27,15 @@ export const useLocationSharing = (
   const reportOnce = useCallback(async () => {
     try {
       setStatus((prev) => (prev === "active" ? prev : "starting"));
-      const position = await getCurrentPosition();
-      const batteryPercent = await getBatteryPercent();
+      const pos = await getDevicePosition();
+      const lowBattery =
+        pos.batteryPercent !== null && pos.batteryPercent <= CRITICAL_BATTERY;
       await mutateAsync({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracyMeters: position.coords.accuracy ?? null,
-        batteryPercent,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        accuracyMeters: pos.accuracyMeters,
+        batteryPercent: pos.batteryPercent,
+        kind: lowBattery ? "low_battery" : "regular",
       });
       setLastReportedAt(new Date());
       setError(null);

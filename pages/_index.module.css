@@ -52,6 +52,8 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-1);
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .main {
@@ -169,6 +171,147 @@
   flex-shrink: 0;
 }
 
+.sosAlert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--error) 12%, var(--surface));
+  border: 1px solid var(--error);
+  color: var(--foreground);
+  animation: riseIn var(--animation-duration-normal) ease both;
+}
+
+.sosAlert > svg {
+  color: var(--error);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sosAlertBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  flex: 1;
+}
+
+.sosAlertRow {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-decoration: none;
+  color: var(--foreground);
+  font-size: 0.9rem;
+}
+
+.sosAlertRow span {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.sosAlertRow:hover strong {
+  text-decoration: underline;
+}
+
+.checkinPrompt {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--info) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);
+  animation: riseIn var(--animation-duration-normal) ease both;
+  flex-wrap: wrap;
+}
+
+.checkinIcon {
+  color: var(--info);
+  flex-shrink: 0;
+}
+
+.checkinText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 180px;
+  font-size: 0.9rem;
+}
+
+.checkinText span {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.checkinActions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.watchMeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-3);
+}
+
+.watchMeLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.sosSection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-5, 1.25rem) var(--spacing-6);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--error) 6%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--error) 28%, var(--border));
+  flex-wrap: wrap;
+}
+
+.sosText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sosTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-family: var(--font-family-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--error);
+}
+
+.sosSubtitle {
+  font-size: 0.86rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.sosConfirm {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.sosButton {
+  min-width: 140px;
+}
+
 .bannerPulse {
   flex-shrink: 0;
   display: inline-block;
@@ -281,12 +424,17 @@
 }
 
 @media (max-width: 640px) {
+  .topBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .topBar,
   .main {
     padding-left: var(--spacing-4);
     padding-right: var(--spacing-4);
   }
-  .shareControl {
+  .shareControl,
+  .sosSection {
     padding: var(--spacing-4);
   }
 }

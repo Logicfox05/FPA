@@ -1,4 +1,5 @@
 import superjson from "superjson";
+import type { LocationKind } from "../../helpers/schema";
 
 export type MemberLocation = {
   latitude: number;
@@ -7,6 +8,7 @@ export type MemberLocation = {
   batteryPercent: number | null;
   photoUrl: string | null;
   recordedAt: Date;
+  kind: LocationKind;
 };
 
 export type CircleMemberView = {
@@ -17,7 +19,24 @@ export type CircleMemberView = {
   isSelf: boolean;
   isAdmin: boolean;
   sharingEnabled: boolean;
+  sharingUntil: Date | null;
   latestLocation: MemberLocation | null;
+};
+
+export type PendingCheckin = {
+  id: number;
+  requesterUserId: number;
+  requesterName: string;
+  message: string | null;
+  createdAt: Date;
+};
+
+export type SosAlert = {
+  userId: number;
+  displayName: string;
+  latitude: number;
+  longitude: number;
+  recordedAt: Date;
 };
 
 export type OutputType =
@@ -31,8 +50,14 @@ export type OutputType =
         isAdmin: boolean;
         retentionDays: number;
       };
-      me: { userId: number; sharingEnabled: boolean };
+      me: {
+        userId: number;
+        sharingEnabled: boolean;
+        sharingUntil: Date | null;
+      };
       members: CircleMemberView[];
+      pendingCheckins: PendingCheckin[];
+      recentSos: SosAlert[];
     };
 
 export const getCircleOverview = async (

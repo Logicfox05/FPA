@@ -10,9 +10,13 @@ import {
   TriangleAlert,
   ExternalLink,
   Crown,
+  Siren,
+  BellRing,
+  Hand,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
 import { Badge } from "./Badge";
+import { Button } from "./Button";
 import { Separator } from "./Separator";
 import type { CircleMemberView } from "../endpoints/circle/overview_GET.schema";
 import styles from "./MemberCard.module.css";
@@ -54,19 +58,31 @@ interface Props {
   member: CircleMemberView;
   avatarUrl?: string | null;
   className?: string;
+  onRequestCheckin?: () => void;
+  checkinPending?: boolean;
 }
 
-export const MemberCard = ({ member, avatarUrl, className }: Props) => {
+export const MemberCard = ({
+  member,
+  avatarUrl,
+  className,
+  onRequestCheckin,
+  checkinPending,
+}: Props) => {
   const loc = member.latestLocation;
   const mins = loc ? minutesAgo(loc.recordedAt) : null;
   const stale = member.sharingEnabled && mins !== null && mins > STALE_THRESHOLD_MIN;
+  const isSos = loc?.kind === "sos";
+  const isLowBatteryPing = loc?.kind === "low_battery";
   const mapsUrl = loc
     ? `https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}`
     : null;
 
   return (
     <article
-      className={`${styles.card} ${member.isSelf ? styles.selfCard : ""} ${className || ""}`}
+      className={`${styles.card} ${member.isSelf ? styles.selfCard : ""} ${
+        isSos ? styles.sosCard : ""
+      } ${className || ""}`}
     >
       <div className={styles.header}>
         <Avatar className={styles.avatar}>
@@ -87,7 +103,11 @@ export const MemberCard = ({ member, avatarUrl, className }: Props) => {
             {member.relationship || "Family member"}
           </span>
         </div>
-        {member.sharingEnabled ? (
+        {isSos ? (
+          <Badge variant="destructive" className={styles.statusBadge}>
+            <Siren size={13} /> SOS
+          </Badge>
+        ) : member.sharingEnabled ? (
           stale ? (
             <Badge variant="warning" className={styles.statusBadge}>
               <TriangleAlert size={13} /> Stale
@@ -108,6 +128,16 @@ export const MemberCard = ({ member, avatarUrl, className }: Props) => {
 
       {member.sharingEnabled && loc ? (
         <div className={styles.body}>
+          {isSos ? (
+            <div className={styles.sosNote}>
+              <Siren size={15} /> Sent an SOS — this is where they are.
+            </div>
+          ) : isLowBatteryPing ? (
+            <div className={styles.lowNote}>
+              <BatteryLow size={15} /> Low-battery ping — roughly where they were
+              as the phone was dying.
+            </div>
+          ) : null}
           <a
             className={styles.locationRow}
             href={mapsUrl ?? "#"}
@@ -149,6 +179,23 @@ export const MemberCard = ({ member, avatarUrl, className }: Props) => {
           <span>Not sharing location right now</span>
         </div>
       )}
+
+      {!member.isSelf && onRequestCheckin ? (
+        checkinPending ? (
+          <div className={styles.checkinPending}>
+            <BellRing size={14} /> Check-in requested
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className={styles.checkinButton}
+            onClick={onRequestCheckin}
+          >
+            <Hand size={15} /> Ask for a check-in
+          </Button>
+        )
+      ) : null}
     </article>
   );
 };

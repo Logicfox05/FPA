@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Shield,
+  ShieldCheck,
+  MapPinCheck,
   Users,
   Copy,
   LogOut,
@@ -8,11 +11,19 @@ import {
   TriangleAlert,
   RefreshCw,
   MapPinOff,
+  Siren,
+  BellRing,
+  Clock3,
+  X,
 } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
 import { useCircleOverview } from "../helpers/useCircleOverview";
 import { useToggleSharing } from "../helpers/useToggleSharing";
 import { useLocationSharing } from "../helpers/useLocationSharing";
+import { useSendSos } from "../helpers/useSendSos";
+import { useCheckinRequest } from "../helpers/useCheckinRequest";
+import { useCheckinRespond } from "../helpers/useCheckinRespond";
+import { useAnswerCheckin } from "../helpers/useAnswerCheckin";
 import { CircleOnboarding } from "../components/CircleOnboarding";
 import { MemberCard } from "../components/MemberCard";
 import { Badge } from "../components/Badge";
@@ -38,15 +49,28 @@ function shareSubtitle(
   return "On — your family can see your location while this app is open.";
 }
 
+const WATCH_DURATIONS = [
+  { label: "20 min", minutes: 20 },
+  { label: "1 hour", minutes: 60 },
+  { label: "3 hours", minutes: 180 },
+];
+
 export default function IndexPage() {
   const { authState, logout } = useAuth();
   const [live, setLive] = useState(false);
+  const [sosArmed, setSosArmed] = useState(false);
+  const [requestedIds, setRequestedIds] = useState<Set<number>>(new Set());
 
   const overviewQuery = useCircleOverview(live);
   const toggleSharing = useToggleSharing();
+  const sendSos = useSendSos();
+  const checkinRequest = useCheckinRequest();
+  const checkinRespond = useCheckinRespond();
+  const answerCheckin = useAnswerCheckin();
 
   const data = overviewQuery.data;
   const selfSharing = data?.hasCircle ? data.me.sharingEnabled : false;
+  const sharingUntil = data?.hasCircle ? data.me.sharingUntil : null;
 
   useEffect(() => {
     setLive(selfSharing);
@@ -61,6 +85,78 @@ export default function IndexPage() {
         onError: (err) =>
           toast.error(
             err instanceof Error ? err.message : "Couldn't update sharing.",
+          ),
+      },
+    );
+  };
+
+  const handleWatchMe = (minutes: number) => {
+    toggleSharing.mutate(
+      { enabled: true, durationMinutes: minutes },
+      {
+        onSuccess: () => toast.success(`Sharing for the next ${minutes} min`),
+        onError: (err) =>
+          toast.error(
+            err instanceof Error ? err.message : "Couldn't start sharing.",
+          ),
+      },
+    );
+  };
+
+  const handleSos = () => {
+    if (!sosArmed) {
+      setSosArmed(true);
+      return;
+    }
+    sendSos.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("SOS sent to your circle with your location");
+        setSosArmed(false);
+      },
+      onError: (err) => {
+        toast.error(err instanceof Error ? err.message : "Couldn't send SOS.");
+        setSosArmed(false);
+      },
+    });
+  };
+
+  const handleRequestCheckin = (userId: number, name: string) => {
+    setRequestedIds((prev) => new Set(prev).add(userId));
+    checkinRequest.mutate(
+      { targetUserId: userId },
+      {
+        onSuccess: () => toast.success(`Asked ${name} to check in`),
+        onError: (err) => {
+          toast.error(
+            err instanceof Error ? err.message : "Couldn't send the request.",
+          );
+          setRequestedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(userId);
+            return next;
+          });
+        },
+      },
+    );
+  };
+
+  const handleAnswerCheckin = () => {
+    answerCheckin.mutate(undefined, {
+      onSuccess: () => toast.success("Shared your location"),
+      onError: (err) =>
+        toast.error(
+          err instanceof Error ? err.message : "Couldn't share your location.",
+        ),
+    });
+  };
+
+  const handleDecline = (id: number) => {
+    checkinRespond.mutate(
+      { requestId: id, action: "decline" },
+      {
+        onError: (err) =>
+          toast.error(
+            err instanceof Error ? err.message : "Couldn't decline.",
           ),
       },
     );
@@ -96,6 +192,16 @@ export default function IndexPage() {
           </div>
         </div>
         <div className={styles.topActions}>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/verify">
+              <MapPinCheck size={16} /> Verify
+            </Link>
+          </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/my-data">
+              <ShieldCheck size={16} /> My data
+            </Link>
+          </Button>
           <ThemeModeSwitch />
           <Button variant="ghost" size="sm" onClick={() => logout()}>
             <LogOut size={16} /> Sign out
@@ -148,6 +254,62 @@ export default function IndexPage() {
               </button>
             </div>
 
+            {data.recentSos.length > 0 ? (
+              <div className={styles.sosAlert} role="alert">
+                <Siren size={20} />
+                <div className={styles.sosAlertBody}>
+                  {data.recentSos.map((s) => (
+                    <a
+                      key={`${s.userId}-${s.recordedAt}`}
+                      className={styles.sosAlertRow}
+                      href={`https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <strong>{s.displayName} sent an SOS</strong>
+                      <span>
+                        {new Date(s.recordedAt).toLocaleTimeString()} · tap to
+                        see location
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {data.pendingCheckins.map((c) => (
+              <div key={c.id} className={styles.checkinPrompt} role="status">
+                <BellRing size={18} className={styles.checkinIcon} />
+                <div className={styles.checkinText}>
+                  <strong>{c.requesterName} asked you to check in.</strong>
+                  <span>Share your location once, or decline.</span>
+                </div>
+                <div className={styles.checkinActions}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDecline(c.id)}
+                    disabled={checkinRespond.isPending}
+                  >
+                    <X size={15} /> Decline
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleAnswerCheckin}
+                    disabled={answerCheckin.isPending}
+                  >
+                    {answerCheckin.isPending ? (
+                      <>
+                        <Spinner size="sm" /> Sharing…
+                      </>
+                    ) : (
+                      "Share my location"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ))}
+
             {selfSharing && sharing.status === "error" && sharing.error ? (
               <div className={`${styles.banner} ${styles.bannerError}`} role="alert">
                 <MapPinOff size={18} />
@@ -159,8 +321,10 @@ export default function IndexPage() {
               <div className={styles.banner} role="status">
                 <span className={styles.bannerPulse} />
                 <span>
-                  You're sharing your location with {data.circle.name}. Everyone
-                  here can see where you are.
+                  You're sharing your location with {data.circle.name}.
+                  {sharingUntil
+                    ? ` Auto-stops at ${new Date(sharingUntil).toLocaleTimeString()}.`
+                    : " Everyone here can see where you are."}
                 </span>
               </div>
             ) : null}
@@ -175,6 +339,24 @@ export default function IndexPage() {
                     sharing.lastReportedAt,
                   )}
                 </p>
+                {!selfSharing ? (
+                  <div className={styles.watchMeRow}>
+                    <span className={styles.watchMeLabel}>
+                      <Clock3 size={14} /> Or share for a set time:
+                    </span>
+                    {WATCH_DURATIONS.map((d) => (
+                      <Button
+                        key={d.minutes}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleWatchMe(d.minutes)}
+                        disabled={toggleSharing.isPending}
+                      >
+                        {d.label}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               <Switch
                 checked={selfSharing}
@@ -182,6 +364,52 @@ export default function IndexPage() {
                 onCheckedChange={handleToggle}
                 aria-label="Share my location"
               />
+            </section>
+
+            <section className={styles.sosSection}>
+              <div className={styles.sosText}>
+                <h2 className={styles.sosTitle}>
+                  <Siren size={18} /> Emergency SOS
+                </h2>
+                <p className={styles.sosSubtitle}>
+                  Instantly send your current location to everyone in your
+                  circle.
+                </p>
+              </div>
+              {sosArmed ? (
+                <div className={styles.sosConfirm}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSosArmed(false)}
+                    disabled={sendSos.isPending}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={handleSos}
+                    disabled={sendSos.isPending}
+                    className={styles.sosButton}
+                  >
+                    {sendSos.isPending ? (
+                      <>
+                        <Spinner size="sm" /> Sending…
+                      </>
+                    ) : (
+                      "Confirm — send SOS"
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="destructive"
+                  onClick={handleSos}
+                  className={styles.sosButton}
+                >
+                  <Siren size={16} /> Send SOS
+                </Button>
+              )}
             </section>
 
             <div className={styles.sectionHeader}>
@@ -198,6 +426,13 @@ export default function IndexPage() {
                   key={member.userId}
                   member={member}
                   avatarUrl={member.avatarUrl}
+                  onRequestCheckin={
+                    member.isSelf
+                      ? undefined
+                      : () =>
+                          handleRequestCheckin(member.userId, member.displayName)
+                  }
+                  checkinPending={requestedIds.has(member.userId)}
                 />
               ))}
             </div>

@@ -7,6 +7,7 @@ export type SheetLocationPayload = {
   accuracyMeters: number | null;
   batteryPercent: number | null;
   recordedAt: Date;
+  kind: string;
 };
 
 /**
@@ -18,8 +19,6 @@ export type SheetLocationPayload = {
 export async function sendLocationToSheet(
   payload: SheetLocationPayload,
 ): Promise<void> {
-  // Read dynamically: these env vars only become typed once the user completes
-  // the connect flow, but they exist at runtime as soon as they're set.
   const env = process.env as Record<string, string | undefined>;
   const url = env.SHEETS_WEBHOOK_URL;
   const secret = env.SHEETS_WEBHOOK_SECRET;
@@ -30,6 +29,7 @@ export async function sendLocationToSheet(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        type: "location",
         secret,
         email: payload.email,
         name: payload.displayName,
@@ -39,6 +39,7 @@ export async function sendLocationToSheet(
         accuracy: payload.accuracyMeters,
         battery: payload.batteryPercent,
         timestamp: payload.recordedAt.toISOString(),
+        kind: payload.kind,
       }),
     });
     if (!res.ok) {

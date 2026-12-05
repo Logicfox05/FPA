@@ -1,0 +1,7 @@
+{
+  "purgeVerifications": {
+    "schedule": "0 3 * * *",
+    "enabled": true,
+    "timezone": "Asia/Kolkata"
+  }
+}
